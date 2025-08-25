@@ -1,89 +1,92 @@
 **MedQA RAG**
 
-MedQA RAG API is a Retrieval-Augmented Generation (RAG) powered system designed to answer medical questions using a structured textbook knowledge base. It leverages a fine-tuned DeepSeek distilled LLM to provide context-aware answers without relying on MCQ formatting.
+MedQA RAG API is a Retrieval-Augmented Generation (RAG) system designed to answer medical questions using a structured textbook knowledge base. It leverages a fine-tuned DeepSeek distilled LLM to provide context-aware answers without relying on MCQ formatting.
 
 **Project Overview**
+
 This project implements a RAG-based QA system that:
 Retrieves the most relevant textbook chunks based on the user query.
 Feeds the retrieved context into a distilled DeepSeek model.
 Generates concise and contextually accurate answers.
-This approach ensures answers are grounded in reliable sources (textbooks), improving correctness and interpretability.
+This ensures answers are grounded in reliable sources (textbooks), improving correctness and interpretability.
 
 **Directory Structure**
 medqa_rag/
-├─ app.py                  # FastAPI API implementation
-├─ rag_try                  # The retrival and other strategies I have tried and evalution code
-│   ├─ index-chunks.py        
-│   └─ retrive.py  
-│   ├─ rag-predictions.py        
-│   └─ rag-batch-predictions.py
-│   ├─ hybrid-rag-predictions.py        
-│   └─ eval.py               
-├─ rag_utils.py            # RAG retrieval utilities
+├─ app.py
+├─ rag_try/
+│   ├─ retrive.py
+│   ├─ rag-predictions.py
+│   ├─ rag-batch-predictions.py
+│   ├─ hybrid-rag-predictions.py
+│   └─ eval.py
+├─ index-chuncks.py
+├─ rag_utils.py
 ├─ data/
 │   ├─ faiss.index         # FAISS index of textbook embeddings
 │   └─ chunks.json         # Preprocessed textbook chunks
-├─ templates/              # Optional HTML templates
+├─ templates/
 │   ├─ index.html
 │   └─ result.html
-├─ requirements.txt        # Python dependencies
-└─ README.md               # Project documentation
+├─ requirements.txt
+└─ README.md
 
 **Key Features**
 
 RAG-enabled retrieval of relevant textbook chunks.
-Combine adaptive retrieval + corrective re-ranking(RAG strategies)
+Adaptive retrieval + corrective re-ranking strategies.
 Free-form answer generation based on context.
 Optional lightweight HTML interface for testing.
-API-ready for cloud deployment (AWS, GCP, Azure, etc.).
+API-ready for cloud deployment (AWS, GCP, Azure).
 Optimized performance with preloaded embeddings and GPU support.
 
 **Installation**
-
-1. Clone the repository:
-
+1. Clone the repository
 git clone <repository_url>
 cd medqa_rag
 
-
-2. Set up a Python environment:
-
+2. Set up Python environment
 python -m venv venv
-source venv/bin/activate      # macOS/Linux
-venv\Scripts\activate         # Windows
+# macOS/Linux
+source venv/bin/activate
+# Windows
+venv\Scripts\activate
 
-
-3. Install dependencies:
-
+3. Install dependencies
 pip install -r requirements.txt
-
-
 Dependencies include: fastapi, uvicorn, transformers, sentence-transformers, faiss-cpu, torch, jinja2.
 
-4. Dataset
+4. Prepare FAISS Index and Chunks
+
+Before running the RAG pipeline, run your custom script to generate or download the FAISS index and textbook chunks:
+python rag_try/index-chunks.py
+
+
+This ensures that data/faiss.index and data/chunks.json are ready for retrieval.
+
+**Dataset**
 
 The system uses the MedQA dataset:
+https://github.com/jind11/MedQA
 
-GitHub: https://github.com/jind11/MedQA
-
-
-5. Preprocessing Steps:
+**Preprocessing Steps**
 
 Split textbooks into overlapping chunks using RecursiveCharacterTextSplitter.
 Embed each chunk with sentence-transformers/all-MiniLM-L6-v2.
 Build a FAISS inner-product index for fast similarity search.
-RAG Pipeline
+
+**RAG Pipeline**
+
 Query embedding: Convert user question into embedding using the sentence transformer.
-Similarity search: Retrieve the top-K most relevant chunks from FAISS.
+Similarity search: Retrieve top-K relevant chunks from FAISS.
 Context aggregation: Combine retrieved chunks into a single prompt.
 Answer generation: Feed prompt into DeepSeek model for free-form answer.
-Optional strategies: Adaptive retrieval, corrective context selection, or hybrid RAG approaches.
+Optional strategies: adaptive retrieval, corrective context selection, hybrid RAG approaches.
 
 **Model**
 
-Base model: deepseek-ai/deepseek-r1-distill-qwen-1.5b (distilled for efficiency)
+Base model: deepseek-ai/deepseek-r1-distill-qwen-1.5b
 
-Prompt template:
+**Prompt template:**
 
 You are a medical assistant. Answer the question using ONLY the context below.
 
@@ -98,23 +101,19 @@ Answer:
 
 Output: Free-form textual answer grounded in retrieved context.
 
-**API Usage**
+API Usage example(Used localhost)
 Start the API
 uvicorn app:app --host 0.0.0.0 --port 8000 --reload
 
 
-Runs at http://127.0.0.1:8000/.
+Runs at http://127.0.0.1:8000/
 
-Endpoints
-1. Free-Form QA
+**Endpoints**
+
+Free-Form QA
 POST /ask
-
-Form Data:
-
-question=<your medical question>
-
-
-Response (JSON):
+Form Data: question=<your medical question>
+Response:
 
 {
   "answer": "The most likely cause is silvery plaques due to psoriasis...",
@@ -124,16 +123,11 @@ Response (JSON):
   ]
 }
 
-2. Retrieve Context Only (Optional)
 
+Retrieve Context Only (Optional)
 POST /retrieve_context
-
-Form Data:
-
-question=<your medical question>
-
-
-Response (JSON):
+Form Data: question=<your medical question>
+Response:
 
 {
   "context": [
@@ -143,6 +137,7 @@ Response (JSON):
 }
 
 **Performance Optimization**
+
 Preload FAISS index and chunks to avoid repeated disk I/O.
 Limit number of retrieved chunks (TOP_K) for prompt efficiency.
 Restrict token length for generation if needed.
@@ -156,6 +151,7 @@ API-only deployment; no UI required.
 **Example command:**
 
 uvicorn app:app --host 0.0.0.0 --port 8000
+
 Access via Postman, curl, or Python requests.
 
 **Evaluation**
@@ -163,16 +159,16 @@ Access via Postman, curl, or Python requests.
 Lightweight test suite can evaluate:
 Accuracy: Correctness of generated answers based on gold references.
 Retrieval quality: Relevance of top-K chunks returned.
-Ensures the system is evaluated both for retrieval and generation.
+Ensures evaluation for both retrieval and generation.
 
 **References**
 
 MedQA Dataset: https://github.com/jind11/MedQA
 
-DeepSeek Distilled LLM : https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B
+DeepSeek Distilled LLM: https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B
 
-FAISS : https://github.com/facebookresearch/faiss
+FAISS: https://github.com/facebookresearch/faiss
 
-Sentence Transformers : https://www.sbert.net/
+Sentence Transformers: https://www.sbert.net/
 
 FastAPI Documentation: https://fastapi.tiangolo.com/
